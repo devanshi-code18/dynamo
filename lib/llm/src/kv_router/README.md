@@ -192,8 +192,8 @@ releasing it.
    on. A `RoutePlan` (preview or plan path) holds this cleanup until dispatch.
 3. **Track.** At dispatch, `RequestGuard` takes ownership. The first output tokens mark prefill
    complete on the booking, and output progress keeps the lease alive.
-4. **Release.** Stream end, error, or drop releases the lease, which enqueues the scheduler
-   release. `finish()` waits for the scheduler to acknowledge it.
+4. **Release.** Stream end, error, or drop releases the lease, which frees the scheduler
+   booking on the releasing task before it returns. `finish()` logs a release that fails.
 5. **Expire.** The reaper scans once per active-request expiry interval with a second-chance
    clock: one scan marks an idle lease quiet and the next reclaims it. A lease is reclaimed one
    to two intervals after its last progress. With replica sync on, a second timer runs every
