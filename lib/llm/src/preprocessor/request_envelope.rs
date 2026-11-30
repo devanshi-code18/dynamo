@@ -308,6 +308,7 @@ impl RequestScope {
             require_reasoning: _,
             mm_processor_kwargs: _,
             media_io_kwargs: _,
+            continuation: _,
 
             // Set after this point, by the router and the operators around it.
             migration_state: _,
