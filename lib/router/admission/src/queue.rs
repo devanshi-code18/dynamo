@@ -642,6 +642,15 @@ impl<T> PolicyClassQueue<T> {
         }
     }
 
+    /// The key of the earliest due time at which an entry of the class expires.
+    fn next_due(&self) -> Option<DueKey> {
+        if self.head_expiry {
+            Some(self.expiring_roots.first()?.due)
+        } else {
+            Some(self.due_entries.first()?.0)
+        }
+    }
+
     fn is_blocked(&self, lane: LaneId) -> bool {
         self.blocked_lanes.contains_key(&lane)
             || self.shared_blocked.contains_key(&lane)
@@ -1266,13 +1275,21 @@ impl<T> PolicyQueue<T> {
 
     /// The earliest due time at which an entry of the class expires.
     pub fn next_due_at(&self, class_index: usize) -> Option<Instant> {
-        let class = &self.classes[class_index];
-        let due = if class.head_expiry {
-            class.expiring_roots.first()?.due
-        } else {
-            class.due_entries.first()?.0
-        };
-        // A deadline before the origin has the origin's key, so its timer wakes at the origin.
+        // A deadline before the origin has the origin's key, so it is due at the origin.
+        (self.classes[class_index].next_due()?).due_at(self.deadline_origin)
+    }
+
+    /// The earliest due time at which any entry expires. An empty queue answers without
+    /// reading a class.
+    pub fn next_expiry(&self) -> Option<Instant> {
+        if self.pending_count == 0 {
+            return None;
+        }
+        let due = self
+            .classes
+            .iter()
+            .filter_map(|class| class.next_due())
+            .min()?;
         due.due_at(self.deadline_origin)
     }
 
