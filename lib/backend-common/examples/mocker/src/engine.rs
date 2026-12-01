@@ -24,9 +24,9 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use async_trait::async_trait;
 use dashmap::DashMap;
 use dynamo_backend_common::{
-    AsyncEngineContext, BackendError, CommonArgs, ComponentSnapshot, DisaggregationMode,
-    DynamoError, EngineConfig, ErrorType, GenerateContext, HEALTH_CHECK_KEY, KvEventSource,
-    LLMEngine, LLMEngineOutput, LLMEngineOutputExt, LlmRegistration, MetricsBindings, MetricsCtx,
+    AsyncEngineContext, BackendError, ComponentSnapshot, DisaggregationMode, DynamoError,
+    EngineConfig, ErrorType, GenerateContext, HEALTH_CHECK_KEY, KvEventSource, LLMEngine,
+    LLMEngineOutput, LLMEngineOutputExt, LlmRegistration, MetricsBindings, MetricsCtx,
     PreprocessedRequest, SnapshotPublisher, TopLogprob, WorkerConfig, chunk, usage,
 };
 use dynamo_mocker::common::protocols::{
@@ -34,6 +34,7 @@ use dynamo_mocker::common::protocols::{
 };
 use dynamo_mocker::engine::create_engine;
 use dynamo_mocker::scheduler::SchedulerHandle;
+use dynamo_sidecar_common::CommonArgs;
 use futures::stream::BoxStream;
 use rand::Rng;
 use tokio::sync::{OnceCell, mpsc};

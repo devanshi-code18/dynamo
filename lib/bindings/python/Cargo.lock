@@ -3015,6 +3015,7 @@ dependencies = [
  "anyhow",
  "clap",
  "dynamo-backend-common",
+ "dynamo-llm",
  "dynamo-runtime",
  "tokio",
  "tokio-util",
