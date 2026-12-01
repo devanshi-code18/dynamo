@@ -13,19 +13,20 @@ use std::time::Duration;
 use dynamo_runtime::pipeline::Context;
 
 use super::{LORA_NAME_CONTEXT_KEY, OpenAIPreprocessor};
-use crate::local_model::runtime_config::{TOKEN_BUDGET_RUNTIME_KEY, TokenBudget};
-use crate::model_card::ModelDeploymentCard;
-use crate::protocols::common::extensions::{
-    AGENT_CONTEXT_CONTEXT_KEY, AgentContext, AgentHints, NvExtProvider, RouterParams,
-    SESSION_AFFINITY_CONTEXT_KEY, SessionAffinityId, UPSTREAM_ELAPSED_CONTEXT_KEY,
-    request_cache_salt, routing_constraints_to_kv,
+use dynamo_frontend_protocols::nvext::{
+    AGENT_CONTEXT_CONTEXT_KEY, AgentHints, NvExtProvider, SESSION_AFFINITY_CONTEXT_KEY,
+    SessionAffinityId, UPSTREAM_ELAPSED_CONTEXT_KEY, request_cache_salt, routing_constraints_to_kv,
 };
-use crate::protocols::common::preprocessor::{PreprocessedRequest, RoutingHints};
-use crate::protocols::common::timing::RequestTracker;
-use crate::protocols::common::{
+use dynamo_frontend_protocols::openai::chat_completions::NvCreateChatCompletionRequest;
+use dynamo_frontend_protocols::request_state::tracker::RequestTracker;
+use dynamo_frontend_protocols::worker::preprocessor::{
+    AgentContext, PreprocessedRequest, RouterParams, RoutingHints,
+};
+use dynamo_frontend_protocols::worker::{
     SamplingOptions, SamplingOptionsProvider, StopConditions, StopConditionsProvider,
 };
-use crate::protocols::openai::chat_completions::NvCreateChatCompletionRequest;
+use dynamo_model_card::local_model::runtime_config::{TOKEN_BUDGET_RUNTIME_KEY, TokenBudget};
+use dynamo_model_card::model_card::ModelDeploymentCard;
 
 type JsonObject = serde_json::Map<String, serde_json::Value>;
 
@@ -480,7 +481,7 @@ fn fill_extra_args(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::protocols::common::OutputOptions;
+    use dynamo_frontend_protocols::worker::OutputOptions;
 
     fn rendered_request() -> PreprocessedRequest {
         PreprocessedRequest::builder()
