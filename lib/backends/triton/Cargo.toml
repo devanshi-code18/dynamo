@@ -15,7 +15,6 @@ description = "Dynamo's NVIDIA Triton Inference Server integration: engines for 
 dynamo-backend-common = { workspace = true }
 dynamo-llm = { workspace = true }
 dynamo-protocols = { workspace = true }
-dynamo-sidecar-common = { workspace = true }
 
 anyhow = { workspace = true }
 async-stream = { workspace = true }

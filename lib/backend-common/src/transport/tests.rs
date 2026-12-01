@@ -8,9 +8,9 @@ use std::path::Path;
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
-use crate::transport::connect_pool_with;
-use crate::{GrpcChannelPool, GrpcEndpoint, GrpcTransportConfig};
-use dynamo_backend_common::{BackendError, ErrorType};
+use crate::transport::pool::connect_pool_with;
+use crate::transport::{GrpcChannelPool, GrpcEndpoint, GrpcTransportConfig};
+use crate::{BackendError, ErrorType};
 use tokio::net::UnixListener;
 use tokio::sync::oneshot;
 use tokio::task::JoinHandle;

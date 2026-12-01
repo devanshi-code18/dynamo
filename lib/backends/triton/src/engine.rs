@@ -3,9 +3,9 @@
 
 use async_trait::async_trait;
 use dynamo_backend_common::error::invalid_argument;
+use dynamo_backend_common::transport::{GrpcEndpoint, GrpcTransportConfig, HttpEndpoint};
 use dynamo_backend_common::{DynamoError, EngineConfig, GenerateContext, RawEngine, WorkerConfig};
 use dynamo_llm::protocols::tensor::{NvCreateTensorRequest, TensorModelConfig};
-use dynamo_sidecar_common::{GrpcEndpoint, GrpcTransportConfig, HttpEndpoint};
 use futures::stream::BoxStream;
 
 use crate::client::TritonClient;
@@ -148,7 +148,7 @@ impl RawEngine for TritonModelEngine {
             match response.and_then(from_triton_response) {
                 Ok(response) => match serde_json::to_value(response) {
                     Ok(response) => yield Ok(response),
-                    Err(error) => yield Err(dynamo_sidecar_common::protocol_error(
+                    Err(error) => yield Err(dynamo_backend_common::transport::protocol_error(
                         "Triton",
                         format!("could not serialize Triton response: {error}")
                     )),
@@ -216,8 +216,10 @@ mod tests {
             "{error}"
         );
 
-        options.grpc_endpoint =
-            Some(dynamo_sidecar_common::GrpcEndpoint::parse("localhost:8001", "test").unwrap());
+        options.grpc_endpoint = Some(
+            dynamo_backend_common::transport::GrpcEndpoint::parse("localhost:8001", "test")
+                .unwrap(),
+        );
         options.validate().unwrap();
 
         options.classify_models = vec!["a".to_string(), "b".to_string()];

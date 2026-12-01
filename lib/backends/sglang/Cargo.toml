@@ -16,13 +16,12 @@ mm-routing = ["dynamo-llm/mm-routing"]
 testkit = ["dep:proptest"]
 
 [dependencies]
-dynamo-backend-common = { workspace = true }
+dynamo-backend-common = { workspace = true, features = ["tonic-v14"] }
 dynamo-error = { workspace = true, features = ["http"] }
 dynamo-llm = { workspace = true }
 dynamo-metrics = { workspace = true }
 dynamo-protocols = { workspace = true }
 dynamo-runtime = { workspace = true }
-dynamo-sidecar-common = { workspace = true, features = ["tonic-v14"] }
 
 anyhow = { workspace = true }
 async-stream = { workspace = true }
