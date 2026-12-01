@@ -21,6 +21,7 @@ from dynamo.common.multimodal.image_loader import (
     image_cache_scope_from_request,
 )
 from dynamo.common.multimodal.video_loader import VideoLoader
+from dynamo.common.output_token_limit import cap_sglang_output_tokens
 from dynamo.common.utils.engine_response import normalize_finish_reason
 from dynamo.llm import HttpError
 from dynamo.llm.exceptions import EngineShutdown, InvalidArgument
@@ -644,7 +645,9 @@ class DecodeWorkerHandler(BaseWorkerHandler):
         self.engine.shutdown()
         logging.info("Engine shutdown")
 
-    def _build_sampling_params(self, request: Dict[str, Any]) -> Dict[str, Any]:
+    def _build_sampling_params(
+        self, request: Dict[str, Any], input_param: Dict[str, Any] | None = None
+    ) -> Dict[str, Any]:
         """Build sampling params from request format.
 
         Args:
@@ -710,12 +713,39 @@ class DecodeWorkerHandler(BaseWorkerHandler):
             self._default_sampling_params,
             self.config.dynamo_args.enable_rl,
         )
-        return apply_thinking_budget(
+        sampling_params = apply_thinking_budget(
             request,
             sampling_params,
             self.config.server_args,
             engine=getattr(self, "engine", None),
         )
+        input_length = None
+        if (
+            self.max_output_tokens is not None
+            and "max_new_tokens" in sampling_params
+            and sampling_params["max_new_tokens"] is None
+            and input_param is not None
+        ):
+            input_length = self._prompt_length(input_param)
+        return cap_sglang_output_tokens(
+            sampling_params,
+            self.max_output_tokens,
+            min_tokens=(request.get("stop_conditions") or {}).get("min_tokens")
+            if not self.use_sglang_tokenizer
+            else request.get("min_tokens"),
+            **self._output_budget_kwargs(input_length),
+        )
+
+    def _prompt_length(self, input_param: Dict[str, Any]) -> int | None:
+        """Count prompt tokens as SGLang will for the remaining-context budget."""
+        input_ids = input_param.get("input_ids")
+        if isinstance(input_ids, list):
+            return len(input_ids)
+        prompt = input_param.get("prompt")
+        tokenizer = getattr(self.input_param_manager, "tokenizer", None)
+        if not isinstance(prompt, str) or tokenizer is None:
+            return None
+        return len(tokenizer.encode(prompt))
 
     @staticmethod
     def _build_logprob_kwargs(request: Dict[str, Any]) -> Dict[str, Any]:
@@ -776,6 +806,15 @@ class DecodeWorkerHandler(BaseWorkerHandler):
             lora_path=self._resolve_lora(request),
             cache_salt=request_cache_salt(request),
             kv_hint=request.get("kv_hint"),
+        )
+        native_request.sampling_params = cap_sglang_output_tokens(
+            native_request.sampling_params,
+            self.max_output_tokens,
+            **self._output_budget_kwargs(
+                [len(ids) for ids in input_ids]
+                if input_ids and isinstance(input_ids[0], list)
+                else len(input_ids)
+            ),
         )
         return native_generate_stream(self.engine, native_request)
 
@@ -863,7 +902,7 @@ class DecodeWorkerHandler(BaseWorkerHandler):
             return
 
         priority_kwargs = self._priority_kwargs(priority)
-        sampling_params = self._build_sampling_params(request)
+        sampling_params = self._build_sampling_params(request, input_param)
         thinking_budget = sampling_params.get("custom_params", {}).get(
             "thinking_budget"
         )

@@ -125,14 +125,6 @@ PARITY_SPECS = (
     ),
 )
 
-# Backends that enforce --max-output-tokens.
-OUTPUT_CEILING_FRAMEWORKS = {"vllm"}
-OUTPUT_CEILING_SPECS = tuple(
-    spec
-    for spec in PARITY_SPECS
-    if spec.values[0].framework in OUTPUT_CEILING_FRAMEWORKS
-)
-
 REQUEST_CASES = (
     RequestCase("within-budget", "Hello", 1, False),
     # The prompt consumes at least one token, so requesting CONTEXT_LIMIT output
@@ -551,7 +543,7 @@ def test_native_and_dynamo_token_budget_parity(
 @pytest.mark.token_budget_parity
 @pytest.mark.model(MODEL)
 @pytest.mark.timeout(900)
-@pytest.mark.parametrize("spec", OUTPUT_CEILING_SPECS)
+@pytest.mark.parametrize("spec", PARITY_SPECS)
 @pytest.mark.parametrize("ceiling_source", ["worker", "generation-config"])
 def test_worker_output_ceiling(
     spec,

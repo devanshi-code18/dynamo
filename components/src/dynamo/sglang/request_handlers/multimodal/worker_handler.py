@@ -13,6 +13,7 @@ import torch
 from dynamo._core import Client, Context
 from dynamo.common.constants import DisaggregationMode, EmbeddingTransferMode
 from dynamo.common.multimodal import EMBEDDING_RECEIVER_FACTORIES, TransferRequest
+from dynamo.common.output_token_limit import cap_sglang_output_tokens
 from dynamo.common.utils import nvtx_utils as _nvtx
 from dynamo.common.utils.engine_response import normalize_finish_reason
 from dynamo.llm.exceptions import InvalidArgument
@@ -23,7 +24,10 @@ from dynamo.sglang.protocol import (
     DisaggSglangMultimodalRequest,
     SglangMultimodalRequest,
 )
-from dynamo.sglang.request_handlers.handler_base import BaseWorkerHandler
+from dynamo.sglang.request_handlers.handler_base import (
+    BaseWorkerHandler,
+    native_default_max_new_tokens,
+)
 from dynamo.sglang.thinking_budget import (
     apply_thinking_budget,
     thinking_budget_requested,
@@ -86,6 +90,7 @@ class SglangUtils:
         request: SglangMultimodalRequest,
         server_args: Any | None = None,
         engine: Any | None = None,
+        max_output_tokens: int | None = None,
     ) -> dict:
         """Build sampling parameters for SGLang engine (generic functionality)"""
         sampling_params: dict[str, Any] = {}
@@ -124,7 +129,11 @@ class SglangUtils:
         )
 
         logger.debug(f"Sampling params: {sampling_params}")
-        return sampling_params
+        return cap_sglang_output_tokens(
+            sampling_params,
+            max_output_tokens,
+            default_max_new_tokens=native_default_max_new_tokens(engine),
+        )
 
 
 class EmbeddingsProcessor:
@@ -604,7 +613,10 @@ class MultimodalWorkerHandler(BaseWorkerHandler[SglangMultimodalRequest, str]):
             {"sampling_params": {"n": request.request.sampling_options.n}}
         )
         sampling_params = SglangUtils.build_sampling_params(
-            request, self.config.server_args, self.engine
+            request,
+            self.config.server_args,
+            self.engine,
+            self.max_output_tokens,
         )
 
         # Request bootstrap info from prefill worker
@@ -665,7 +677,10 @@ class MultimodalWorkerHandler(BaseWorkerHandler[SglangMultimodalRequest, str]):
         request_data = request.request.model_dump()
         try:
             sampling_params = SglangUtils.build_sampling_params(
-                request, self.config.server_args, self.engine
+                request,
+                self.config.server_args,
+                self.engine,
+                self.max_output_tokens,
             )
             with _nvtx.annotate("mm:pd:load_multimodal", color="cyan"):
                 (
@@ -979,6 +994,11 @@ class MultimodalPrefillWorkerHandler(
             disagg_request.sampling_params,
             self.config.server_args,
             engine=self.engine,
+        )
+        sampling_params = cap_sglang_output_tokens(
+            sampling_params,
+            self.max_output_tokens,
+            default_max_new_tokens=native_default_max_new_tokens(self.engine),
         )
         tensor_id: int | None = None
 
