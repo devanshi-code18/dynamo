@@ -1585,6 +1585,10 @@ async fn completions_single(
                     data.fold_echo();
                 }
                 let semantic_error = set_stream_semantic_error(&response, &producer_error_signal);
+                crate::http::service::metrics::observe_completion_finish_reason(
+                    &response,
+                    &mut response_collector,
+                );
                 // Calls observe_response() on each token
                 let result = process_response_using_event_converter_and_observe_metrics(
                     EventConverter::from(response),
@@ -1623,6 +1627,10 @@ async fn completions_single(
         // with release time instead of arrival time.
         let mut http_queue_guard = Some(http_queue_guard);
         let stream = stream.inspect(move |response| {
+            crate::http::service::metrics::observe_completion_finish_reason(
+                response,
+                &mut response_collector,
+            );
             // Calls observe_response() on each token - drops http_queue_guard on first token
             process_response_and_observe_metrics(
                 response,
@@ -1964,6 +1972,10 @@ async fn completions_batch(
                     data.fold_echo();
                 }
                 let semantic_error = set_stream_semantic_error(&response, &producer_error_signal);
+                crate::http::service::metrics::observe_completion_finish_reason(
+                    &response,
+                    &mut response_collector,
+                );
                 // Calls observe_response() on each token
                 let result = process_response_using_event_converter_and_observe_metrics(
                     EventConverter::from(response),
@@ -1999,6 +2011,10 @@ async fn completions_batch(
         // Tap the stream to collect metrics for non-streaming requests without altering items
         let mut http_queue_guard = Some(http_queue_guard);
         let stream = merged_stream.inspect(move |response| {
+            crate::http::service::metrics::observe_completion_finish_reason(
+                response,
+                &mut response_collector,
+            );
             // Calls observe_response() on each token - drops http_queue_guard on first token
             process_response_and_observe_metrics(
                 response,
