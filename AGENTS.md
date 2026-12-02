@@ -91,6 +91,7 @@ which sequences these skills:
 - `consult-perf-knowledge` — select one evidence-backed optimization proposal
 - `create-optimization-hypothesis` — turn a proposal into a challenger-ready DGD draft
 - `perform-adversarial-review` — challenge a DGD draft before it consumes GPU time
+- `check-output-correctness` — capture and compare the correctness evidence of the loop's final check
 - `report-skillpack-issue` — file a sanitized, operator-approved issue for a defect in these skills or guides
 
 ## Build and Test

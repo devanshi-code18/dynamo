@@ -234,7 +234,11 @@ differs from the baseline in an output-affecting dimension (parallelism or reduc
 quantization, attention or MoE backend, KV dtype or reuse) — that is, while the baseline side is still live and
 capturable — capture and store the baseline's side of the correctness check: 8-16 fixed representative prompts with
 frozen continuations, teacher-forced per-token log-probabilities where the API exposes them, plus a
-baseline-versus-baseline repeat to calibrate tolerance, under `EXP_ROOT/analysis/correctness/`. (An engagement
+baseline-versus-baseline repeat to calibrate tolerance, under `EXP_ROOT/analysis/correctness/`. Teacher-forced scoring
+runs only the prefill path, so it cannot see a defect confined to decode or to batching and prefix-cache reuse. For the
+same continuations, also capture the log-probabilities returned while decoding them one request at a time, the same
+requests repeated, and the same requests under the primary benchmark's top concurrency. The
+`check-output-correctness` skill captures all of these in one run. (An engagement
 whose candidate families are all output-preserving never pays this cost.) Earlier output-preserving candidates may
 already have replaced the baseline deployment by this point; the current live endpoint still represents the
 baseline's correctness side exactly as long as every intervening candidate was output-preserving, so capture from
@@ -248,11 +252,19 @@ established iteration-0 baseline) in an output-affecting dimension: compare the 
 both sides. The pass criterion is semantic, not just structural: where teacher-forced per-token
 log-probabilities were captured, their divergence on the frozen prompt set must not exceed the tolerance
 calibrated by the baseline-versus-baseline repeat; where the API exposes no log-probabilities, the frozen greedy
-continuations must match within that same calibrated tolerance. Additionally require zero request failures,
+continuations must match within that same calibrated tolerance. Where log-probabilities were captured, also compare
+each side with itself: decode-time against teacher-forced log-probabilities of the same tokens (decode versus
+prefill), and each request alone against the same request repeated and under load (prefix-cache reuse and batch
+composition). The candidate's divergence on each must not exceed the baseline's own beyond the skill's limits. These
+comparisons do not require the candidate to reproduce the baseline's numbers, so they still apply when the candidate
+changes numerics on purpose. Treat a failure as a suspected defect and investigate it before recommending; the limits
+were validated on vLLM for KV-cache dtype and attention-backend changes at a load of 16 streams. Additionally require
+zero request failures,
 malformed responses, non-finite scores, and no unexpected truncation. Redeploy a side only when its captured artifacts are missing or incompatible
 AND the redeploy fits the remaining budget. If no such check
 is possible, record an ask; report a waived check as
-`correctness: unverified`, never as a pass. Record the correctness status in `recommended_config.md`.
+`correctness: unverified`, never as a pass. Record the correctness status in `recommended_config.md`, naming in its
+scope which of the comparisons ran.
 
 When the recommended or baseline configuration has speculative decoding enabled, state in the recommendation that
 its acceptance behavior was measured on synthetic benchmark content and the measured magnitude may not transfer to
